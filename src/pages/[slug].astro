@@ -1,1 +1,67 @@
 
+---
+import { createClient } from '@supabase/supabase-js';
+
+const { slug } = Astro.params;
+
+// Khởi tạo Supabase client sử dụng biến môi trường hệ thống trên Vercel
+const supabase = createClient(
+  import.meta.env.SUPABASE_URL,
+  import.meta.env.SUPABASE_KEY
+);
+
+// Truy vấn cơ sở dữ liệu lọc lấy sản phẩm khớp slug và có trạng thái published
+const { data: deal, error } = await supabase
+  .from('affiliate_deals')
+  .select('*')
+  .eq('slug', slug)
+  .eq('status', 'published')
+  .single();
+
+if (error || !deal) {
+  return Astro.redirect('/404');
+}
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{deal.meta_title}</title>
+    <meta name="description" content={deal.meta_description} />
+    
+    <!-- JSON-LD Schema Markup tối ưu cho AI tìm kiếm -->
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": deal.software_name,
+      "description": deal.meta_description,
+      "offers": {
+        "@type": "Offer",
+        "url": deal.affiliate_link,
+        "priceCurrency": "USD",
+        "price": "0.00",
+        "availability": "https://schema.org/InStock"
+      }
+    })} />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <main class="max-w-3xl mx-auto px-6 py-12">
+      <h1 class="text-3xl font-extrabold tracking-tight mb-6">{deal.h1_title}</h1>
+      
+      <article class="prose prose-blue max-w-none mb-10" set:html={deal.content_json} />
+
+      <div class="mt-8 p-6 bg-white border border-slate-200 rounded-xl shadow-sm text-center">
+        <p class="text-sm text-slate-600 mb-4">Nhận ngay mã giảm giá độc quyền và kích hoạt tài khoản:</p>
+        <a 
+          href={deal.affiliate_link} 
+          class="inline-block bg-blue-600 text-white font-semibold px-8 py-3 rounded-lg shadow hover:bg-blue-700 transition-colors"
+          target="_blank" 
+          rel="nofollow noopener"
+        >
+          Nhận ưu đãi {deal.software_name} ngay
+        </a>
+      </div>
+    </main>
+  </body>
+</html>
